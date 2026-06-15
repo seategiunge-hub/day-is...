@@ -1,13 +1,13 @@
 # day-is...
 daily
-
 import streamlit as st
-from openai import OpenAI
+import google.generativeai as genai
 
-# OpenAIクライアント
-client = OpenAI(
-    api_key=st.secrets["OPENAI_API_KEY"]
-)
+# Gemini APIの設定
+if "GEMINI_API_KEY" in st.secrets:
+    genai.configure(api_key=st.secrets["GEMINI_API_KEY"])
+else:
+    st.error("GitHubのSecretsに GEMINI_API_KEY が設定されていません。")
 
 # 画面設定
 st.set_page_config(
@@ -78,7 +78,7 @@ else:
             with st.spinner("キャラクターが返信を考えています..."):
 
                 try:
-
+                    # AIへの指示書（プロンプト）
                     prompt = f"""
 あなたはユーザー専属のAIパートナーです。
 
@@ -94,18 +94,11 @@ else:
 【今日の日記】
 {diary_text}
 """
+                    # 無料で高速なモデル「gemini-1.5-flash」を使用
+                    model = genai.GenerativeModel('gemini-1.5-flash')
+                    response = model.generate_content(prompt)
 
-                    response = client.chat.completions.create(
-                        model="gpt-4o-mini",
-                        messages=[
-                            {
-                                "role": "user",
-                                "content": prompt
-                            }
-                        ]
-                    )
-
-                    reply = response.choices[0].message.content
+                    reply = response.text
 
                     st.chat_message("assistant").write(reply)
 
